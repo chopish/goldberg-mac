@@ -1,0 +1,44 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build: dylib (incremental)",
+      "type": "shell",
+      "command": "cmake --build ${workspaceFolder}/build_mac/build",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "build: full script (deps + dylib + sign + verify)",
+      "type": "shell",
+      "command": "${workspaceFolder}/build_mac/build.sh",
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "build: debug dylib",
+      "type": "shell",
+      "command": "cmake --build ${workspaceFolder}/build_mac/build-dbg",
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "test: run harness (twice, incl. persistence)",
+      "type": "shell",
+      "command": "${workspaceFolder}/tests/mac/run.sh",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "package: export macOS patch series",
+      "detail": "After editing sources in goldberg_emulator/, refresh patches/0001-macos-port.patch",
+      "type": "shell",
+      "command": "git -C ${workspaceFolder}/goldberg_emulator diff > ${workspaceFolder}/patches/0001-macos-port.patch && echo 'patch updated: patches/0001-macos-port.patch'",
+      "problemMatcher": []
+    },
+    {
+      "label": "package: build release zip",
+      "type": "shell",
+      "command": "${workspaceFolder}/package.sh",
+      "problemMatcher": []
+    }
+  ]
+}

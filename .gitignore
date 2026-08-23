@@ -1,0 +1,17 @@
+# build artifacts
+build_mac/deps/*
+!build_mac/deps/CMakeLists.txt
+build_mac/build/
+build_mac/build-dbg/
+dist/
+tests/mac/run/
+
+# release packaging
+goldberg-release/
+*.zip
+
+# os junk
+.DS_Store
+
+# note: goldberg_emulator/ is its own git repository (vendored upstream + patch);
+# run `git -C goldberg_emulator diff` to see/export the macOS changes

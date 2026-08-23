@@ -1,0 +1,191 @@
+diff --git a/crash_printer/linux.cpp b/crash_printer/linux.cpp
+index e1e5864..20e3877 100644
+--- a/crash_printer/linux.cpp
++++ b/crash_printer/linux.cpp
+@@ -7,7 +7,9 @@
+ #include <chrono>
+ #include <ctime>
+ 
++#if !defined(__APPLE__) // darwin gates ucontext.h behind _XOPEN_SOURCE; the handler only passes an opaque void*
+ #include <ucontext.h>
++#endif
+ #include <signal.h> // SIGBUS + SA_SIGINFO ...
+ #include <string.h> // strsignal
+ #include <execinfo.h> // backtrace + backtrace_symbols
+diff --git a/dll/base.cpp b/dll/base.cpp
+index 6131ead..7ceef05 100644
+--- a/dll/base.cpp
++++ b/dll/base.cpp
+@@ -191,11 +191,19 @@ std::string get_full_exe_path()
+         path[1] = 0;
+     }
+     exe_path = canonical_path(utf8_encode(path));
++#elif defined(__MACOS__)
++    static char path[8192]{};
++    uint32_t path_size = sizeof(path);
++    if (_NSGetExecutablePath(path, &path_size) != 0 || path_size >= sizeof(path)) {
++        path[0] = '.';
++        path[1] = 0;
++    }
++    exe_path = canonical_path(path);
+ #else
+     // https://man7.org/linux/man-pages/man5/proc.5.html
+     // https://linux.die.net/man/5/proc
+     // https://man7.org/linux/man-pages/man2/readlink.2.html
+-    // https://linux.die.net/man/3/readlink
++    // https://man7.org/linux/man-pages/man3/readlink
+     static char path[8192]{};
+     auto read = ::readlink("/proc/self/exe", path, sizeof(path) - 1);
+     if (-1 == read) {
+@@ -225,7 +233,7 @@ std::string get_exe_dirname()
+ 
+ }
+ 
+-#ifdef __LINUX__
++#if defined(__LINUX__) || defined(__MACOS__)
+ std::string get_lib_path()
+ {
+     Dl_info info;
+@@ -271,6 +279,8 @@ std::string get_current_path()
+     std::string path;
+ #if defined(STEAM_WIN32)
+     char *buffer = _getcwd( NULL, 0 );
++#elif defined(__MACOS__)
++    char *buffer = getcwd( NULL, 0 );
+ #else
+     char *buffer = get_current_dir_name();
+ #endif
+@@ -293,7 +303,11 @@ std::string canonical_path(const std::string &path)
+         free(buffer);
+     }
+ #else
+-    char *buffer = canonicalize_file_name(path.c_str());
++    #if defined(__MACOS__)
++        char *buffer = realpath(path.c_str(), nullptr);
++    #else
++        char *buffer = canonicalize_file_name(path.c_str());
++    #endif
+     if (buffer) {
+         output = buffer;
+         free(buffer);
+diff --git a/dll/dll/common_includes.h b/dll/dll/common_includes.h
+index 92c515f..8792a7a 100644
+--- a/dll/dll/common_includes.h
++++ b/dll/dll/common_includes.h
+@@ -143,7 +143,44 @@ static inline void reset_LastError()
+     #include "crash_printer/linux.hpp"
+ 
+     #define PATH_MAX_STRING_SIZE 512
+-    #define PATH_SEPARATOR "/" 
++    #define PATH_SEPARATOR "/"
++    #define utf8_decode(a) a
++    #define utf8_encode(a) a
++    #define reset_LastError()
++
++#elif defined(__MACOS__)
++    #include <arpa/inet.h>
++
++    #include <sys/types.h>
++    #include <sys/stat.h>
++    #include <sys/ioctl.h>
++    #include <sys/socket.h>
++    #include <sys/statvfs.h>
++    #include <sys/time.h>
++
++    #include <netinet/in.h>
++    #include <netinet/tcp.h>
++    #include <net/if.h>
++
++    #include <fcntl.h>
++    #include <unistd.h>
++    #include <dirent.h>
++    #include <netdb.h>
++    #include <dlfcn.h>
++    #include <utime.h>
++    #include <pwd.h>
++
++    #include <mach-o/dyld.h> // _NSGetExecutablePath() in base.cpp
++
++    #include "crash_printer/linux.hpp" // sigaction + backtrace work on darwin too
++
++    // darwin has no MSG_NOSIGNAL, sockets get SO_NOSIGPIPE instead (network.cpp)
++    #ifndef MSG_NOSIGNAL
++        #define MSG_NOSIGNAL 0
++    #endif
++
++    #define PATH_MAX_STRING_SIZE 512
++    #define PATH_SEPARATOR "/"
+     #define utf8_decode(a) a
+     #define utf8_encode(a) a
+     #define reset_LastError()
+@@ -180,6 +217,11 @@ static inline void reset_LastError()
+ 
+         #define PRINT_DEBUG_TID() (long long)syscall(SYS_gettid)
+         #define PRINT_DEBUG_CLEANUP() (void)0
++    #elif defined(__MACOS__)
++        #include <pthread.h>
++
++        #define PRINT_DEBUG_TID() (long long)pthread_mach_thread_np(pthread_self())
++        #define PRINT_DEBUG_CLEANUP() (void)0
+     #else
+         #warning  "Unrecognized OS"
+ 
+diff --git a/dll/network.cpp b/dll/network.cpp
+index 0a46e53..cbcb8a6 100644
+--- a/dll/network.cpp
++++ b/dll/network.cpp
+@@ -84,13 +84,14 @@ static void get_broadcast_info(uint16 port)
+     free(pAdapterInfo);
+ }
+ 
+-#elif defined(__linux__)
++#elif defined(__linux__) || defined(__APPLE__)
+ 
+ static void get_broadcast_info(uint16 port)
+ {
+     /* Not sure how many platforms this will run on,
+      * so it's wrapped in __linux for now.
+      * Definitely won't work like this on Windows...
++     * (also works on macOS: SIOCGIFCONF/SIOCGIFBRDADDR + struct ifreq exist on darwin)
+      */
+     number_broadcasts = 0;
+     sock_t sock = 0;
+@@ -175,6 +176,11 @@ static int set_socket_nonblocking(sock_t sock)
+     u_long mode = 1;
+     return (ioctlsocket(sock, FIONBIO, &mode) == 0);
+ #else
++    #if defined(__APPLE__)
++        // darwin has no MSG_NOSIGNAL, prevent SIGPIPE kills at the socket level
++        int nosigpipe = 1;
++        setsockopt(sock, SOL_SOCKET, SO_NOSIGPIPE, &nosigpipe, sizeof(nosigpipe));
++    #endif
+     return (fcntl(sock, F_SETFL, O_NONBLOCK, 1) == 0);
+ #endif
+ }
+@@ -1364,7 +1370,13 @@ void Networking::startQuery(IP_PORT ip_port)
+         {
+             query_socket = static_cast<sock_t>(socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP));
+             if (is_socket_valid(query_socket))
++            {
++#if defined(__APPLE__)
++                int nosigpipe = 1;
++                setsockopt(query_socket, SOL_SOCKET, SO_NOSIGPIPE, &nosigpipe, sizeof(nosigpipe));
++#endif
+                 break;
++            }
+             if (retry > max_retry)
+             {
+                 reset_last_error();
+diff --git a/helpers/common_helpers.cpp b/helpers/common_helpers.cpp
+index 0fdbbd8..900d95a 100644
+--- a/helpers/common_helpers.cpp
++++ b/helpers/common_helpers.cpp
+@@ -418,7 +418,7 @@ std::string common_helpers::get_utc_time()
+     std::tm utc_time{};
+ 
+     bool is_ok = false;
+-#if defined(__linux__) || defined(linux)
++#if defined(__linux__) || defined(linux) || defined(__APPLE__)
+     {
+         auto utc_ptr = std::gmtime(&time);
+         if (utc_ptr) {

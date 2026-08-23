@@ -1,0 +1,26 @@
+{
+  "C_Cpp.default.cppStandard": "c++17",
+  "C_Cpp.default.cStandard": "c17",
+  "C_Cpp.default.intelliSenseMode": "clang-arm",
+  "files.associations": {
+    "*.h": "cpp",
+    "*.pb.h": "cpp",
+    "net.pb.h": "cpp"
+  },
+  "search.exclude": {
+    "**/build_mac/deps": true,
+    "**/build_mac/build": true,
+    "**/build_mac/build-dbg": true,
+    "**/goldberg_emulator/z_original_repo_files": true,
+    "**/goldberg_emulator/overlay_experimental/**/fonts/**": true,
+    "**/tests/mac/run": true,
+    "**/dist": true
+  },
+  "files.watcherExclude": {
+    "**/build_mac/deps/**": true,
+    "**/build_mac/build/**": true,
+    "**/build_mac/build-dbg/**": true,
+    "**/tests/mac/run/**": true
+  },
+  "C_Cpp.errorSquiggles": "enabledIfIncludesResolve"
+}

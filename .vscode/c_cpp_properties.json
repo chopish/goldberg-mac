@@ -1,0 +1,42 @@
+{
+  "version": 4,
+  "configurations": [
+    {
+      "name": "goldberg-mac (arm64)",
+      "compilerPath": "/usr/bin/clang++",
+      "intelliSenseMode": "clang-arm",
+      "cppStandard": "c++17",
+      "cStandard": "c17",
+      "includePath": [
+        "${workspaceFolder}/goldberg_emulator/dll",
+        "${workspaceFolder}/goldberg_emulator/libs",
+        "${workspaceFolder}/goldberg_emulator/libs/utfcpp",
+        "${workspaceFolder}/goldberg_emulator/helpers",
+        "${workspaceFolder}/goldberg_emulator/crash_printer",
+        "${workspaceFolder}/goldberg_emulator/sdk",
+        "${workspaceFolder}/goldberg_emulator/overlay_experimental",
+        "${workspaceFolder}/build_mac/build/proto_gen",
+        "${workspaceFolder}/build_mac/deps/install/include",
+        "${workspaceFolder}/build_mac/deps/install/include/opus",
+        "${workspaceFolder}/build_mac/deps/install/include/curl",
+        "${workspaceFolder}/tests/mac"
+      ],
+      "defines": [
+        "__APPLE__",
+        "GNUC",
+        "STEAM_API_EXPORTS",
+        "CURL_STATICLIB",
+        "UTF_CPP_CPLUSPLUS=201703L",
+        "EMU_RELEASE_BUILD",
+        "NDEBUG"
+      ],
+      "browse": {
+        "path": [
+          "${workspaceFolder}/goldberg_emulator/dll",
+          "${workspaceFolder}/goldberg_emulator/sdk"
+        ],
+        "limitSymbolsToIncludedHeaders": false
+      }
+    }
+  ]
+}

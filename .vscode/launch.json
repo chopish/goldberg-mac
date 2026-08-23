@@ -1,0 +1,36 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run test harness (lldb)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/tests/mac/run/harness",
+      "cwd": "${workspaceFolder}/tests/mac/run",
+      "MIMode": "lldb",
+      "preLaunchTask": "build: dylib (incremental)",
+      "setupCommands": [
+        { "text": "settings set target.env-vars GSE_DEBUG=1", "ignoreFailures": true }
+      ]
+    },
+    {
+      "name": "Attach to running game",
+      "type": "cppdbg",
+      "request": "attach",
+      "program": "^Enter game binary path, e.g. /Games/ObraDinn.app/Contents/MacOS/ObraDinn$",
+      "processId": "${command:pickProcess}",
+      "MIMode": "lldb",
+      "preLaunchTask": ""
+    },
+    {
+      "name": "Launch game under lldb (edit path first)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "^Enter game binary path, e.g. /Games/ObraDinn.app/Contents/MacOS/ObraDinn$",
+      "cwd": "^Enter the game's directory (usually .../Contents/MacOS)$",
+      "MIMode": "lldb",
+      "args": [],
+      "env": {}
+    }
+  ]
+}
