@@ -6,6 +6,11 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+# needed for 'gh release create' on the tag build
+permissions:
+  contents: write
+
+
 jobs:
   macos:
     # GitHub's arm64 runner — builds the Apple Silicon dylib natively
