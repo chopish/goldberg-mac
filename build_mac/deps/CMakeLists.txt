@@ -24,7 +24,7 @@ set(common_cmake_args
     -DCMAKE_CXX_STANDARD_REQUIRED=ON
     -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX}
     -DCMAKE_PREFIX_PATH=${INSTALL_PREFIX}
-    -DCMAKE_OSX_ARCHITECTURES=${ARCHS}
+    "-DCMAKE_OSX_ARCHITECTURES=${ARCHS}"
     -DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}
     # tolerate deps whose cmake_minimum_required predates CMake 4 policies
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5
@@ -43,7 +43,7 @@ endfunction()
 gbe_dep(zlib
     -DBUILD_SHARED_LIBS=OFF
 )
-# zlib's cmake still installs shared libs alongside the static one — drop them so
+# zlib's cmake still installs shared libs alongside the static one ΓÇö drop them so
 # every consumer (curl, protobuf, final link) resolves the static archive
 ExternalProject_Add_Step(zlib remove_shared
     COMMAND ${CMAKE_COMMAND} -E remove_directory <INSTALL_DIR>/lib/libz.dylib
@@ -102,7 +102,7 @@ ExternalProject_Add(abseil
         -DCMAKE_CXX_STANDARD=17
         -DCMAKE_CXX_STANDARD_REQUIRED=ON
         -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX}
-        -DCMAKE_OSX_ARCHITECTURES=${ARCHS}
+        "-DCMAKE_OSX_ARCHITECTURES=${ARCHS}"
         -DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}
         -DABSL_ENABLE_INSTALL=ON
         -DABSL_BUILD_TESTING=OFF
