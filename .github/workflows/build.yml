@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   macos:
-    # GitHub's arm64 runner — builds the Apple Silicon dylib natively
+    # GitHub's arm64 runner ΓÇö builds the Apple Silicon dylib natively
     runs-on: macos-15
     timeout-minutes: 60
 
@@ -30,6 +30,8 @@ jobs:
           key: deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('build_mac/build.sh', 'build_mac/deps/CMakeLists.txt') }}
 
       - name: Build libsteam_api.dylib
+        env:
+          ARCHS: "arm64;x86_64"
         run: ./build_mac/build.sh
 
       - name: Run test harness
