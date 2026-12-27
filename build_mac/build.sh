@@ -34,11 +34,13 @@ done
 if [ ! -f "$TARBALLS/.complete" ]; then
     say "Fetching dependency sources from pinned gbe_fork deps branch..."
     rm -rf "$DEPS_DIR/tarballs-repo"
-    git clone --depth 1 --filter=blob:none --sparse -b "$DEPS_BRANCH" "$DEPS_REPO" "$DEPS_DIR/tarballs-repo" \
-        || die "failed to fetch dependency branch"
-    git -C "$DEPS_DIR/tarballs-repo" rev-parse HEAD | grep -q "^${DEPS_COMMIT}" \
-        || die "deps branch head != pinned commit $DEPS_COMMIT"
+    git init -q "$DEPS_DIR/tarballs-repo"
+    git -C "$DEPS_DIR/tarballs-repo" remote add origin "$DEPS_REPO"
+    git -C "$DEPS_DIR/tarballs-repo" fetch -q --depth 1 --filter=blob:none origin "$DEPS_COMMIT" \
+        || die "failed to fetch pinned dependency commit $DEPS_COMMIT"
+    git -C "$DEPS_DIR/tarballs-repo" sparse-checkout init --cone
     git -C "$DEPS_DIR/tarballs-repo" sparse-checkout set "${DEP_NAMES[@]}"
+    git -C "$DEPS_DIR/tarballs-repo" checkout -q FETCH_HEAD
     mkdir -p "$TARBALLS"
     for d in "${DEP_NAMES[@]}"; do cp "$DEPS_DIR/tarballs-repo/$d/$d.tar.gz" "$TARBALLS/"; done
     rm -rf "$DEPS_DIR/tarballs-repo"
